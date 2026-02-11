@@ -99,19 +99,25 @@ function getLatestEpisode(rssData) {
       imageUrl: null
     };
     
-    // Look for transcript in content:encoded or description
-    if (latest['content:encoded']) {
+    // Check for podcast:transcript namespace (primary method)
+    if (latest['podcast:transcript']) {
+      const transcriptElement = Array.isArray(latest['podcast:transcript']) 
+        ? latest['podcast:transcript'][0] 
+        : latest['podcast:transcript'];
+      
+      if (transcriptElement && transcriptElement.$) {
+        episode.transcriptUrl = transcriptElement.$.url;
+        episode.transcriptType = transcriptElement.$.type || 'text/vtt';
+      }
+    }
+    
+    // Fallback: Look for transcript in content:encoded or description
+    if (!episode.transcriptUrl && latest['content:encoded']) {
       const content = latest['content:encoded'][0];
       const transcriptMatch = content.match(/transcript|captions?|subtitles?|srt|vtt/i);
       if (transcriptMatch) {
         episode.hasTranscript = true;
       }
-    }
-    
-    // Check for podcast:transcript namespace
-    if (latest['podcast:transcript']) {
-      episode.transcriptUrl = latest['podcast:transcript'][0].$.url;
-      episode.transcriptType = latest['podcast:transcript'][0].$.type || 'text/plain';
     }
     
     return episode;
@@ -301,19 +307,39 @@ async function processPodcast(feed) {
       return;
     }
     
-    // Download captions if available
+    // Download transcript if available
     if (episode.transcriptUrl) {
-      const captionPath = path.join(podcastDir, filename.replace('.mp3', '.vtt'));
-      console.log(`  Captions: ${episode.transcriptType}`);
-      await downloadFile(episode.transcriptUrl, captionPath);
-      
-      // Validate caption file (must be at least 100 bytes)
-      if (fs.existsSync(captionPath)) {
-        const captionStats = fs.statSync(captionPath);
-        if (captionStats.size < 100) {
-          console.log(`  ⚠ Caption file too small, removing...`);
-          fs.unlinkSync(captionPath);
+      try {
+        // Determine file extension from transcript type
+        let ext = '.vtt';
+        if (episode.transcriptType === 'text/srt' || episode.transcriptType === 'application/x-subrip') {
+          ext = '.srt';
+        } else if (episode.transcriptType === 'application/json') {
+          ext = '.json';
+        } else if (episode.transcriptType === 'text/plain') {
+          ext = '.txt';
+        } else if (episode.transcriptUrl.includes('.srt')) {
+          ext = '.srt';
+        } else if (episode.transcriptUrl.includes('.json')) {
+          ext = '.json';
+        } else if (episode.transcriptUrl.includes('.txt')) {
+          ext = '.txt';
         }
+        
+        const transcriptPath = path.join(podcastDir, filename.replace('.mp3', ext));
+        console.log(`  Transcript: ${episode.transcriptType || 'text/vtt'}`);
+        await downloadFile(episode.transcriptUrl, transcriptPath);
+        
+        // Validate transcript file (must be at least 100 bytes)
+        if (fs.existsSync(transcriptPath)) {
+          const transcriptStats = fs.statSync(transcriptPath);
+          if (transcriptStats.size < 100) {
+            console.log(`  ⚠ Transcript file too small (${transcriptStats.size} bytes), removing...`);
+            fs.unlinkSync(transcriptPath);
+          }
+        }
+      } catch (err) {
+        console.log(`  ⚠ Failed to download transcript: ${err.message}`);
       }
     }
     

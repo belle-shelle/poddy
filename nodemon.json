@@ -1,0 +1,10 @@
+{
+  "watch": [
+    "server.js",
+    "/Users/belle/Music/podcasts/schemas"
+  ],
+  "ext": "js,json",
+  "exec": "node server.js",
+  "verbose": true,
+  "delay": 500
+}
