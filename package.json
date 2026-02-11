@@ -1,0 +1,21 @@
+{
+  "name": "poddy",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build": "node ./genrate-site.js",
+    "download": "node ./download-podcasts.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "packageManager": "pnpm@10.29.1",
+  "type": "module",
+  "dependencies": {
+    "@types/node": "24.1.0",
+    "axios": "^1.13.5",
+    "xml2js": "^0.6.2"
+  }
+}
