@@ -9,19 +9,30 @@
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
-import { dirname } from 'path';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-const SCRIPT_DIR = __dirname;
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+app.set('etag', 'strong');
+
 const HOME = process.env.HOME;
 const PODCASTS_DIR = path.join(HOME, 'Music/podcasts');
 const SCHEMAS_DIR = path.join(PODCASTS_DIR, 'schemas');
+
+// Set header to force download
+// function setHeaders(res, path) {
+//   res.setHeader('Content-Disposition', contentDisposition(path))
+// }
+
+const staticFile = express.static(
+  PODCASTS_DIR,
+  {
+    index: false,
+    // setHeaders
+  }
+)
+
+app.use(staticFile)
 
 // Serve explorer.html as root
 app.get('/', (req, res) => {

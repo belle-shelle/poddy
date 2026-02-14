@@ -8,7 +8,6 @@
 
 import fs from 'fs';
 import path from 'path';
-import { URL } from 'url';
 import { parseStringPromise } from 'xml2js';
 import { fileURLToPath } from 'url';
 import { dirname } from 'path';
@@ -20,6 +19,7 @@ const __dirname = dirname(__filename);
 const HOME = process.env.HOME;
 const OUTPUT_DIR = path.join(HOME, 'Music/podcasts');
 const METADATA_DIR = path.join(OUTPUT_DIR, '.metadata');
+const MAX_REDIRECT = 10;
 
 // OPML file is in the same directory as this script
 const OPML_FILE = path.join(__dirname, 'postcasts.opml');
@@ -61,7 +61,7 @@ async function fetchRSSFeed(feedUrl) {
   try {
     const response = await axios.get(feedUrl, {
       timeout: 10000,
-      maxRedirects: 5
+      maxRedirects: MAX_REDIRECT
     });
     
     const result = await parseStringPromise(response.data);
@@ -165,7 +165,7 @@ async function downloadFile(url, filePath) {
   try {
     const response = await axios.get(url, {
       timeout: 30000,
-      maxRedirects: 5,
+      maxRedirects: MAX_REDIRECT,
       responseType: 'stream'
     });
     

@@ -19,6 +19,7 @@ const __dirname = dirname(__filename);
 const HOME = process.env.HOME;
 const SCHEMAS_DIR = path.join(HOME, 'Music/podcasts/schemas');
 const OPML_FILE = path.join(__dirname, 'postcasts.opml');
+const MAX_REDIRECT = 10;
 
 // Ensure schemas directory exists
 if (!fs.existsSync(SCHEMAS_DIR)) {
@@ -55,7 +56,7 @@ async function fetchRSSFeed(feedUrl) {
   try {
     const response = await axios.get(feedUrl, {
       timeout: 10000,
-      maxRedirects: 5
+      maxRedirects: MAX_REDIRECT
     });
     
     const result = await parseStringPromise(response.data);
